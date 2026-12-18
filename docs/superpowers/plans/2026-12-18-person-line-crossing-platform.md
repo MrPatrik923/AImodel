@@ -56,7 +56,8 @@
 **Interfaces:**
 - Таблицы первой миграции: cameras, virtual_lines, crossing_events, users, roles, audit_logs.
 - Время хранится в UTC с timezone-aware типами; line endpoints - нормализованные числа.
-- Событие хранит crossed_at и confirmed_at отдельно.
+- Событие хранит camera_session_id (UUID), track_id, crossed_at и confirmed_at отдельно; camera_session_id меняется при каждом запуске потока, чтобы ephemeral track ID не конфликтовали после reconnect/restart.
+- Уникальность/идемпотентность записи события строится с учётом camera_session_id, line_id, track_id и crossed_at.
 
 - [ ] **Step 1: Write failing schema tests** - проверить foreign keys, уникальные ID, timezone поля, диапазон координат и удаление/деактивацию связанных сущностей.
 - [ ] **Step 2: Run test** - тестовая БД должна показать ожидаемое отсутствие таблиц.
@@ -73,6 +74,7 @@
 **Interfaces:**
 - Репозитории предоставляют create/get/update/list для камер и линий, append/list для crossing events.
 - Список событий поддерживает фильтры camera_id, line_id, direction, crossed_at диапазон и пагинацию.
+- Запись события идемпотентна по camera_session_id + line_id + track_id + crossed_at; повторная доставка worker не создаёт дубль.
 
 - [ ] **Step 1: Write failing repository tests** - создать линию, сохранить событие, получить его по фильтрам и проверить изоляцию разных камер.
 - [ ] **Step 2: Run tests** - ожидается FAIL при отсутствии репозиториев.
@@ -105,6 +107,7 @@
 
 **Interfaces:**
 - CRUD: `/api/v1/cameras`, `/api/v1/cameras/{camera_id}`, `/api/v1/cameras/{camera_id}/lines`.
+- Preview: `GET /api/v1/cameras/{camera_id}/snapshot` возвращает последний кадр как `image/jpeg`, если worker доступен.
 - Events: `GET /api/v1/events` с фильтрами и pagination.
 - Stats: `GET /api/v1/stats/crossings` с period/camera/line/direction.
 - В ответах нет RTSP-паролей и внутренних ключей.
@@ -123,6 +126,7 @@
 
 **Interfaces:**
 - `CameraRuntimeManager.start(camera_id)`, `stop(camera_id)`, `status(camera_id)`.
+- При каждом старте worker генерирует camera_session_id (UUID), передаёт его в Frame/TrackObservation/CrossingEvent и использует в идемпотентной записи событий.
 - Очередь имеет ограниченную ёмкость и явно считает dropped_frames.
 - Worker использует VideoSource и VisionPipeline из core-пакета; ошибки одной камеры не останавливают другие.
 
@@ -135,12 +139,12 @@
 ### Task 7: Docker Compose, readiness и эксплуатационные метрики
 
 **Files:**
-- Create: `compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile` (заготовка для UI plan), `docs/operations.md`
+- Create: `compose.yml`, `backend/Dockerfile`, `docs/operations.md`
 - Modify: `backend/src/app/main.py`
 - Test: `backend/tests/api/test_readiness.py`
 
 **Interfaces:**
-- Services: api, inference-worker, postgres; frontend подключается в UI plan.
+- Services: api, inference-worker, postgres; frontend service добавляется отдельным изменением в UI plan.
 - `GET /api/v1/health` отделён от `GET /api/v1/readiness`.
 - Метрики включают camera state, FPS, latency, reconnects, dropped frames, active workers.
 
