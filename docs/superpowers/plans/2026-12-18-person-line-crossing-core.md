@@ -99,7 +99,7 @@
 - `Frame(camera_id, session_id: UUID, frame_number, timestamp, image)`
 - `VideoSource.read() -> Frame | None`, `VideoSource.close() -> None`
 - `PersonDetector.detect(frame: Frame) -> list[Detection]`
-- `TrackerUpdate(observations: list[TrackObservation], lost_track_ids: tuple[int, ...])`
+- `TrackerUpdate(observations: tuple[TrackObservation, ...], lost_track_ids: tuple[int, ...])`
 - `MultiObjectTracker.update(detections: list[Detection], timestamp, frame_size: FrameSize) -> TrackerUpdate`, `reset() -> None`; все observations получают session_id текущего worker, а потерянные ID возвращаются явно, чтобы очистить незавершённые candidate states.
 - `VisionPipeline.process(frame: Frame) -> list[CrossingEvent]`; pipeline применяет текущие линии камеры ко всем observations и очищает CrossingEngine через on_track_lost для каждого потерянного track ID.
 
@@ -150,12 +150,12 @@
 - Test: `tests/unit/test_event_metrics.py`, `tests/unit/test_timing_metrics.py`
 
 **Interfaces:**
-- Считать event precision/recall/F1, false positives, false negatives, duplicate count и direction errors по заданному временному допуску сопоставления.
-- Измерять inference FPS и latency по кадрам без объявления произвольного SLA.
+- `evaluate_crossing_events(predictions, ground_truth, tolerance: timedelta) -> EventEvaluation` сопоставляет события один-к-одному по камере, линии и допуску времени; предпочтение отдаётся совпадающему направлению. Track ID не сравнивается.
+- `summarize_latencies(latencies_ms) -> RuntimeMetrics` возвращает число кадров, суммарное время, среднюю задержку, nearest-rank p95 и FPS; при нулевом времени FPS равен 0.
 
 - [ ] **Step 1: Write failing metric tests** - проверки граничного временного допуска, дубликатов, пропусков и ошибочного направления.
 - [ ] **Step 2: Run tests** - ожидается FAIL на отсутствующих функциях.
-- [ ] **Step 3: Implement metrics** - выводить машинно-читаемый JSON с конфигурацией эксперимента.
+- [ ] **Step 3: Implement metrics** - возвращать типизированные отчёты EventEvaluation и RuntimeMetrics; формирование полного benchmark JSON с конфигурацией эксперимента остаётся задаче MLOps.
 - [ ] **Step 4: Run all checks** - `pytest -q && ruff check .`.
 - [ ] **Step 5: Commit** - `test: add event-level evaluation metrics`.
 
