@@ -21,3 +21,13 @@ data/
 datasets/
 recordings/
 media/
+
+*.db
+*.sqlite
+*.sqlite3
+node_modules/
+frontend/dist/
+frontend/coverage/
+build/
+dist/
+*.egg-info/
