@@ -12,6 +12,9 @@ license = { text = "Proprietary - verify all third-party model and dataset licen
 authors = [{ name = "AImodel contributors" }]
 dependencies = []
 
+[project.scripts]
+line-crossing = "linecrossing.cli:main"
+
 [project.optional-dependencies]
 dev = [
   "numpy>=1.26,<3",
