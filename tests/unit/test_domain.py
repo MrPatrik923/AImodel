@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
@@ -74,7 +74,7 @@ def test_track_observation_accepts_timezone_aware_timestamp():
         session_id=uuid4(),
         track_id=7,
         frame_number=12,
-        timestamp=datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 12, 18, 12, 0, 0, tzinfo=UTC),
         bbox=BoundingBox(0, 0, 10, 10),
         confidence=0.9,
     )
@@ -92,7 +92,7 @@ def test_virtual_line_rejects_empty_enabled_directions():
 
 
 def test_crossing_event_rejects_confirmation_before_crossing():
-    from datetime import timedelta
+    from datetime import UTC, timedelta
 
     timestamp = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
     with pytest.raises(ValueError):
