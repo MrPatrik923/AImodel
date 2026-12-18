@@ -56,8 +56,8 @@
 **Interfaces:**
 - Таблицы первой миграции: cameras, virtual_lines, crossing_events, users, roles, audit_logs.
 - Время хранится в UTC с timezone-aware типами; line endpoints - нормализованные числа.
-- Событие хранит camera_session_id (UUID), track_id, crossed_at и confirmed_at отдельно; camera_session_id меняется при каждом запуске потока, чтобы ephemeral track ID не конфликтовали после reconnect/restart.
-- Уникальность/идемпотентность записи события строится с учётом camera_session_id, line_id, track_id и crossed_at.
+- Событие хранит event_id (UUID primary key), camera_session_id (UUID), track_id, crossed_at и confirmed_at отдельно; camera_session_id меняется при каждом запуске потока, чтобы ephemeral track ID не конфликтовали после reconnect/restart.
+- Повторная доставка одного event_id идемпотентна; ограничение unique по event_id предотвращает дубли без сравнения floating-point timestamps.
 
 - [ ] **Step 1: Write failing schema tests** - проверить foreign keys, уникальные ID, timezone поля, диапазон координат и удаление/деактивацию связанных сущностей.
 - [ ] **Step 2: Run test** - тестовая БД должна показать ожидаемое отсутствие таблиц.
@@ -74,7 +74,7 @@
 **Interfaces:**
 - Репозитории предоставляют create/get/update/list для камер и линий, append/list для crossing events.
 - Список событий поддерживает фильтры camera_id, line_id, direction, crossed_at диапазон и пагинацию.
-- Запись события идемпотентна по camera_session_id + line_id + track_id + crossed_at; повторная доставка worker не создаёт дубль.
+- Запись события идемпотентна по event_id, назначенному CrossingEngine один раз при формировании события; повторная доставка того же объекта worker не создаёт дубль.
 
 - [ ] **Step 1: Write failing repository tests** - создать линию, сохранить событие, получить его по фильтрам и проверить изоляцию разных камер.
 - [ ] **Step 2: Run tests** - ожидается FAIL при отсутствии репозиториев.
@@ -126,7 +126,7 @@
 
 **Interfaces:**
 - `CameraRuntimeManager.start(camera_id)`, `stop(camera_id)`, `status(camera_id)`.
-- При каждом старте worker генерирует camera_session_id (UUID), передаёт его в Frame/TrackObservation/CrossingEvent и использует в идемпотентной записи событий.
+- При каждом старте worker генерирует camera_session_id (UUID), передаёт его в Frame/TrackObservation/CrossingEvent и использует в идемпотентной записи событий. Worker передаёт TrackerUpdate.lost_track_ids в pipeline для сброса незавершённых переходов.
 - Очередь имеет ограниченную ёмкость и явно считает dropped_frames.
 - Worker использует VideoSource и VisionPipeline из core-пакета; ошибки одной камеры не останавливают другие.
 
