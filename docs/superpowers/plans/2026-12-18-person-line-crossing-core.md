@@ -118,7 +118,7 @@
 
 **Interfaces:**
 - `RTDETRv2Detector.detect(frame: Frame) -> list[Detection]`
-- `ByteTrackAdapter.update(detections, timestamp) -> TrackerUpdate`; camera_id и session_id задаются при создании адаптера.
+- `ByteTrackAdapter.update(detections, timestamp, frame_size: FrameSize) -> TrackerUpdate`; camera_id и session_id задаются при создании адаптера.
 - Класс person ID задаётся конфигурацией модели; пороги confidence и device также конфигурируются.
 
 - [ ] **Step 1: Write failing tests** - проверить фильтрацию только person, преобразование координат, confidence и корректное преобразование выходов трекера в TrackObservation.
@@ -134,7 +134,7 @@
 - Modify: `README.md`
 
 **Interfaces:**
-- CLI принимает путь к видео, конфигурацию камеры/линии и путь к модели; выводит JSONL событий и summary.
+- CLI принимает путь к видео, camera_id, JSON-конфигурацию линии и локальный путь к модели; выводит JSONL событий и summary. Конфигурационный пример: `examples/offline_config.json`.
 - Тестовый сценарий должен поддерживать fake detector/tracker, чтобы работать в CI без GPU и checkpoint.
 
 - [ ] **Step 1: Write failing integration test** - синтетическая последовательность кадров/треков должна дать ровно одно событие с верным направлением и временем.
