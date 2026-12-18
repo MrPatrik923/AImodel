@@ -228,3 +228,25 @@ class TrainingRunRecord(Base):
     status: Mapped[str] = mapped_column(String(24), default="created", nullable=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now, nullable=False)
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+
+
+class CameraRuntimeRecord(Base):
+    __tablename__ = "camera_runtime"
+
+    camera_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("cameras.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    desired_state: Mapped[str] = mapped_column(String(16), default="stopped", nullable=False)
+    state: Mapped[str] = mapped_column(String(16), default="stopped", nullable=False)
+    reconnect_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    dropped_frames: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    frames_processed: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    fps: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    average_latency_ms: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    last_error: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    restart_required: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(), default=utc_now, onupdate=utc_now, nullable=False
+    )
