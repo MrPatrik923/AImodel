@@ -22,6 +22,8 @@ services:
     env_file: .env
     environment:
       LINECROSSING_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-linecrossing}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-linecrossing}
+      LINECROSSING_ARTIFACT_ROOT_PATH: /srv/models
+      LINECROSSING_SNAPSHOT_ROOT_PATH: /var/lib/linecrossing/snapshots
     depends_on:
       db:
         condition: service_healthy
@@ -36,6 +38,31 @@ services:
       interval: 15s
       timeout: 3s
       retries: 10
+
+  inference-worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    command: ["python", "-m", "app.workers.process_runner"]
+    env_file: .env
+    environment:
+      LINECROSSING_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-linecrossing}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-linecrossing}
+      LINECROSSING_ARTIFACT_ROOT_PATH: /srv/models
+      LINECROSSING_SNAPSHOT_ROOT_PATH: /var/lib/linecrossing/snapshots
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    volumes:
+      - ./models:/srv/models:ro
+      - snapshots:/var/lib/linecrossing/snapshots
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os; os.kill(1, 0)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
 
   frontend:
     build:
