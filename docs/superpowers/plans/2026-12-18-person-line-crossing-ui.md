@@ -52,7 +52,7 @@
 - Test: `frontend/src/api/client.test.ts`, `auth.test.ts`
 
 **Interfaces:**
-- Типы Camera, VirtualLine, CrossingEvent, CameraStatus и paged response соответствуют backend schemas.
+- Типы Camera, VirtualLine, CrossingEvent, CameraStatus и paged response соответствуют backend schemas; preview кадра загружается из `GET /api/v1/cameras/{camera_id}/snapshot`.
 - API client добавляет auth token, корректно обрабатывает 401/403/422/5xx и не включает credentials источника в client state.
 
 - [ ] **Step 1: Write failing tests** - сериализация фильтров, обработка ошибок, token expiry и редактирование прав viewer/operator/admin.
@@ -120,7 +120,7 @@
 **Interfaces:**
 - Статистика строится по API aggregates за выбранный период и группируется по камере/линии/направлению.
 - Debug preview отображает bbox и track ID, только когда backend предоставляет debug stream.
-- ModelVersionsPage потребляет list/activate/rollback endpoints из MLOps API; до их реализации показывает понятное empty/disabled состояние, не фиктивные данные.
+- ModelVersionsPage потребляет `GET /api/v1/models`, `POST /api/v1/models/{version_id}/activate` и `POST /api/v1/models/rollback` из MLOps API; до их реализации показывает понятное empty/disabled состояние, не фиктивные данные.
 
 - [ ] **Step 1: Write failing tests** - проверка агрегатов, debug overlay и пустого состояния списка моделей.
 - [ ] **Step 2: Run tests** - ожидается FAIL.
