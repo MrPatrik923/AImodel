@@ -81,7 +81,9 @@ class ByteTrackAdapter:
             match_thresh=float(match_thresh),
             mot20=bool(mot20),
         )
-        factory = lambda: BYTETracker(args, frame_rate=frame_rate)
+        def factory() -> Any:
+            return BYTETracker(args, frame_rate=frame_rate)
+
         return cls(factory(), camera_id, session_id, tracker_factory=factory)
 
     @property
