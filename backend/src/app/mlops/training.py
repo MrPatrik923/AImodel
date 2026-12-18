@@ -243,7 +243,8 @@ def run_training(config: TrainingConfig) -> dict[str, Any]:
         report_to=[],
         seed=config.seed,
         data_seed=config.seed,
-        fp16=bool(config.device and config.device.startswith("cuda") and torch.cuda.is_available()),
+        fp16=bool(config.device != "cpu" and torch.cuda.is_available()),
+        use_cpu=config.device == "cpu",
         dataloader_num_workers=2,
     )
     trainer = Trainer(
