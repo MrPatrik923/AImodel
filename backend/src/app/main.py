@@ -25,12 +25,15 @@ def create_app(
     config = settings or get_settings()
     database_engine = engine or create_database_engine(config.database_url)
     owns_engine = engine is None
-    camera_manager = runtime_manager or CameraRuntimeManager()
+    camera_manager = runtime_manager
+    if camera_manager is None and camera_worker_builder is not None:
+        camera_manager = CameraRuntimeManager()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         yield
-        camera_manager.stop_all()
+        if camera_manager is not None:
+            camera_manager.stop_all()
         if owns_engine:
             database_engine.dispose()
 
@@ -67,6 +70,22 @@ def create_app(
     @app.get(f"{config.api_prefix}/health", tags=["health"])
     def health() -> dict[str, object]:
         return {"status": "ok", "components": {"api": "ok"}}
+
+
+    @app.get(f"{config.api_prefix}/readiness", tags=["health"])
+    def readiness() -> dict[str, object]:
+        from fastapi import HTTPException, status
+        from sqlalchemy import text
+
+        try:
+            with app.state.engine.connect() as connection:
+                connection.execute(text("SELECT 1"))
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={"status": "not_ready", "components": {"database": "unavailable"}},
+            ) from exc
+        return {"status": "ready", "components": {"api": "ok", "database": "ok"}}
 
     return app
 
