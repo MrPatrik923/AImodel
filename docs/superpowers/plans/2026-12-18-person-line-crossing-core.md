@@ -59,7 +59,7 @@
 - `Point(x: float, y: float)`, `BoundingBox(x1, y1, x2, y2)`, `Detection(bbox: BoundingBox, confidence: float, class_id: int)`
 - `CrossingDirection` enum: `A_TO_B`, `B_TO_A`; `VirtualLine(id, camera_id, start_normalized, end_normalized, enabled_directions: frozenset[CrossingDirection], dead_band_px, confirmation_observations, cooldown_seconds)`
 - `TrackObservation(camera_id, session_id: UUID, track_id, frame_number, timestamp, bbox, confidence)`
-- `CrossingEvent(camera_id, session_id: UUID, line_id, track_id, direction, crossed_at, confirmed_at, confidence)`
+- `CrossingEvent(event_id: UUID, camera_id, session_id: UUID, line_id, track_id, direction, crossed_at, confirmed_at, confidence)`
 - `footpoint(bbox: BoundingBox) -> Point`
 - `line_to_pixels(line: VirtualLine, size: FrameSize) -> tuple[Point, Point]`
 - `signed_distance(point: Point, line_start: Point, line_end: Point) -> float` возвращает знаковое перпендикулярное расстояние в пикселях.
@@ -99,8 +99,9 @@
 - `Frame(camera_id, session_id: UUID, frame_number, timestamp, image)`
 - `VideoSource.read() -> Frame | None`, `VideoSource.close() -> None`
 - `PersonDetector.detect(frame: Frame) -> list[Detection]`
-- `MultiObjectTracker.update(detections: list[Detection], timestamp) -> list[TrackObservation]`, `reset() -> None`; все observations получают session_id текущего worker.
-- `VisionPipeline.process(frame: Frame) -> list[CrossingEvent]`
+- `TrackerUpdate(observations: list[TrackObservation], lost_track_ids: tuple[int, ...])`
+- `MultiObjectTracker.update(detections: list[Detection], timestamp) -> TrackerUpdate`, `reset() -> None`; все observations получают session_id текущего worker, а потерянные ID возвращаются явно, чтобы очистить незавершённые candidate states.
+- `VisionPipeline.process(frame: Frame) -> list[CrossingEvent]`; pipeline применяет текущие линии камеры ко всем observations и очищает CrossingEngine через on_track_lost для каждого потерянного track ID.
 
 - [ ] **Step 1: Write failing tests** - fake source должен сохранить порядок кадров и timestamp; fake detector/tracker должны подтвердить последовательность вызовов; пустые детекции не должны генерировать события.
 - [ ] **Step 2: Run tests** - `pytest tests/unit/test_video_source.py tests/unit/test_pipeline.py -q`; ожидается FAIL.
@@ -117,7 +118,7 @@
 
 **Interfaces:**
 - `RTDETRv2Detector.detect(frame: Frame) -> list[Detection]`
-- `ByteTrackAdapter.update(detections, timestamp) -> list[TrackObservation]`
+- `ByteTrackAdapter.update(detections, timestamp) -> TrackerUpdate`; camera_id и session_id задаются при создании адаптера.
 - Класс person ID задаётся конфигурацией модели; пороги confidence и device также конфигурируются.
 
 - [ ] **Step 1: Write failing tests** - проверить фильтрацию только person, преобразование координат, confidence и корректное преобразование выходов трекера в TrackObservation.
