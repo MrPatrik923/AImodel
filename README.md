@@ -6,26 +6,38 @@
 
 Требуется Python 3.11 или новее.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
-python -m pip install -e ".[dev]"
-pytest -q
-ruff check .
-```
+    python -m venv .venv
+    source .venv/bin/activate
+    python -m pip install -e ".[dev]"
+    pytest -q
+    ruff check .
 
-Дополнительные библиотеки для обработки изображений устанавливаются отдельно:
+Для чтения видеофайлов через OpenCV установите дополнительную группу vision:
 
-```bash
-python -m pip install -e ".[vision]"
-```
+    python -m pip install -e ".[vision]"
+
+Для запуска детектора RT-DETRv2 и трекера:
+
+    python -m pip install -e ".[detection,tracking]"
+
+RT-DETRv2 загружается из локального каталога checkpoint через RTDETRv2Detector.from_pretrained(path).
+Загрузка из сети при этом отключена. Проверьте лицензии кода, конкретных весов, обучающих
+данных и зависимостей раздельно.
+
+Адаптер ByteTrack подключается к официальной реализации FoundationVision через
+ByteTrackAdapter.from_official(...). Репозиторий ByteTrack и его зависимости устанавливаются
+отдельно; сторонний код и веса не копируются в этот проект.
 
 ## Данные и модели
 
-Не добавляйте частные видеозаписи, датасеты, веса моделей, секреты RTSP или рабочие артефакты в Git. Пути `data/`, `datasets/`, `recordings/`, `models/` и `artifacts/` исключены через `.gitignore`.
+Не добавляйте частные видеозаписи, датасеты, веса моделей, секреты RTSP или рабочие
+артефакты в Git. Пути data/, datasets/, recordings/, models/ и artifacts/ исключены
+через .gitignore.
 
-Лицензии кода детектора, конкретных checkpoint, датасетов и зависимостей нужно проверять отдельно. Репозиторий с лицензией Apache-2.0 сам по себе не подтверждает лицензию скачанных весов или обучающих изображений.
+Manifest каждой модели должен содержать SHA-256, источник, лицензии кода и весов,
+версию датасета, конфигурацию инференса и отчёт оценки. Подробнее: docs/models/README.md.
 
 ## Текущее состояние
 
-Реализация ведётся в ветке `feature/person-line-crossing`. Утверждённая архитектура и пошаговые планы находятся в `docs/superpowers/`.
+Реализация ведётся в ветке feature/person-line-crossing. Утверждённая архитектура,
+планы и спецификация находятся в docs/superpowers/.
