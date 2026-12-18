@@ -34,9 +34,11 @@ class ModelRegistryService:
         if existing is not None:
             raise ValueError("model version is already registered")
         status = (
-            "passed" if evaluation_report.can_promote()
-            else "failed" if evaluation_report is not None
-            else "pending"
+            "pending"
+            if evaluation_report is None
+            else "passed"
+            if evaluation_report.can_promote()
+            else "failed"
         )
         record = ModelVersionRecord(
             model_id=manifest.model_id,
@@ -110,6 +112,9 @@ class ModelRegistryService:
         for active in active_records:
             active.is_active = False
             active.deactivated_at = now
+        # Flush deactivation before activation to respect the partial unique index
+        # that permits exactly one active model version.
+        self._session.flush()
         target.is_active = True
         target.evaluation_status = "passed"
         target.activated_at = now
