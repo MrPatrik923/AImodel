@@ -70,9 +70,16 @@ export interface User {
 
 export interface ModelVersion {
   version_id: string;
+  model_id: string;
   architecture: string;
   version: string;
+  artifact_path: string;
   is_active: boolean;
   evaluation_status: 'passed' | 'failed' | 'pending';
   sha256: string;
+  code_license: string;
+  weights_license: string;
+  dataset_versions: string[];
+  created_at: string;
+  activated_at: string | null;
 }
