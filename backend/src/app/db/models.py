@@ -17,6 +17,7 @@ from sqlalchemy import (
     String,
     Uuid,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -181,6 +182,11 @@ class ModelVersionRecord(Base):
         UniqueConstraint("model_id", "version", name="uq_model_id_version"),
         CheckConstraint("evaluation_status IN ('pending', 'passed', 'failed')", name="ck_model_evaluation_status"),
         Index("ix_model_versions_active", "is_active"),
+        Index(
+            "uq_model_versions_single_active", "is_active", unique=True,
+            postgresql_where=text("is_active = true"),
+            sqlite_where=text("is_active = 1"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
