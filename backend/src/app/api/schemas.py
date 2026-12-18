@@ -182,3 +182,45 @@ class CameraRuntimeStatus(BaseModel):
     fps: float = 0.0
     average_latency_ms: float = 0.0
     last_error: str | None = None
+
+
+from app.mlops.manifests import EvaluationReport, ModelManifest
+
+
+class ModelRegistrationRequest(BaseModel):
+    manifest: ModelManifest
+    evaluation_report: EvaluationReport | None = None
+
+
+class ModelVersionResponse(BaseModel):
+    version_id: UUID
+    model_id: str
+    architecture: str
+    version: str
+    artifact_path: str
+    sha256: str
+    code_license: str
+    weights_license: str
+    dataset_versions: list[str]
+    evaluation_status: str
+    is_active: bool
+    created_at: datetime
+    activated_at: datetime | None
+
+    @classmethod
+    def from_record(cls, record) -> ModelVersionResponse:
+        return cls(
+            version_id=record.id,
+            model_id=record.model_id,
+            architecture=record.architecture,
+            version=record.version,
+            artifact_path=record.artifact_path,
+            sha256=record.sha256,
+            code_license=record.code_license,
+            weights_license=record.weights_license,
+            dataset_versions=record.dataset_versions,
+            evaluation_status=record.evaluation_status,
+            is_active=record.is_active,
+            created_at=record.created_at,
+            activated_at=record.activated_at,
+        )
