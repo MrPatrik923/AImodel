@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     access_token_ttl_seconds: int = 900
     model_checkpoint_path: str | None = None
     artifact_root_path: str = "/srv/models"
+    snapshot_root_path: str = "/var/lib/linecrossing/snapshots"
+    worker_poll_seconds: float = 1.0
     model_device: str | None = None
     person_class_id: int = 0
     detector_confidence_threshold: float = 0.25
@@ -75,6 +77,8 @@ class Settings(BaseSettings):
             raise ValueError("camera retry interval configuration is invalid")
         if self.event_delivery_attempts <= 0:
             raise ValueError("event_delivery_attempts must be positive")
+        if self.worker_poll_seconds <= 0:
+            raise ValueError("worker_poll_seconds must be positive")
         return self
 
 
