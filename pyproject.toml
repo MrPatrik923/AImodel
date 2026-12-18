@@ -20,7 +20,14 @@ dev = [
 vision = [
   "numpy>=1.26,<3",
   "opencv-python-headless>=4.9,<5",
+]
+detection = [
+  "numpy>=1.26,<3",
   "torch>=2.2",
+  "transformers>=4.51,<6",
+]
+tracking = [
+  "numpy>=1.26,<3",
 ]
 
 [tool.setuptools.packages.find]
