@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from linecrossing.crossing import CrossingEngine
@@ -12,7 +12,7 @@ from linecrossing.domain import (
 )
 
 
-BASE_TIME = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
+BASE_TIME = datetime(2026, 12, 18, 12, 0, 0, tzinfo=UTC)
 FRAME_SIZE = FrameSize(100, 100)
 SESSION_ID = uuid4()
 
