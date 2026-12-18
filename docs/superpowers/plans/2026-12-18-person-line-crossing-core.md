@@ -100,7 +100,7 @@
 - `VideoSource.read() -> Frame | None`, `VideoSource.close() -> None`
 - `PersonDetector.detect(frame: Frame) -> list[Detection]`
 - `TrackerUpdate(observations: list[TrackObservation], lost_track_ids: tuple[int, ...])`
-- `MultiObjectTracker.update(detections: list[Detection], timestamp) -> TrackerUpdate`, `reset() -> None`; все observations получают session_id текущего worker, а потерянные ID возвращаются явно, чтобы очистить незавершённые candidate states.
+- `MultiObjectTracker.update(detections: list[Detection], timestamp, frame_size: FrameSize) -> TrackerUpdate`, `reset() -> None`; все observations получают session_id текущего worker, а потерянные ID возвращаются явно, чтобы очистить незавершённые candidate states.
 - `VisionPipeline.process(frame: Frame) -> list[CrossingEvent]`; pipeline применяет текущие линии камеры ко всем observations и очищает CrossingEngine через on_track_lost для каждого потерянного track ID.
 
 - [ ] **Step 1: Write failing tests** - fake source должен сохранить порядок кадров и timestamp; fake detector/tracker должны подтвердить последовательность вызовов; пустые детекции не должны генерировать события.
