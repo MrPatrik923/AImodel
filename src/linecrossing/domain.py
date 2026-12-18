@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from uuid import UUID
 
 
@@ -83,7 +83,7 @@ class Detection:
             raise ValueError("class_id must be a non-negative integer")
 
 
-class CrossingDirection(str, Enum):
+class CrossingDirection(StrEnum):
     A_TO_B = "a_to_b"
     B_TO_A = "b_to_a"
 
