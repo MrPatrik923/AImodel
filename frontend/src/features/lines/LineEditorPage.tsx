@@ -91,7 +91,7 @@ export function LineEditorPage() {
   return (
     <section>
       <div className="page-heading">
-        <div><div className="eyebrow">Настройка зоны</div><h1>{cameraQuery.data.name}</h1><p className="muted">Виртуальная линия задаётся двумя точками в относительных координатах кадра.</p></div>
+        <div><div className="eyebrow">Настройка зоны</div><h1>{cameraQuery.data?.name ?? "Камера"}</h1><p className="muted">Виртуальная линия задаётся двумя точками в относительных координатах кадра.</p></div>
         <Link className="button button-quiet" to="/cameras">К списку камер</Link>
       </div>
       {linesQuery.isError && <div className="error-panel">{linesQuery.error.message}</div>}
