@@ -56,14 +56,14 @@
 
 **Interfaces:**
 - `FrameSize(width: int, height: int)`
-- `Point(x: float, y: float)`, `BoundingBox(x1, y1, x2, y2)`
-- `VirtualLine(id, camera_id, start_normalized, end_normalized, enabled_directions, dead_band_px, confirmation_observations, cooldown_seconds)`
-- `TrackObservation(camera_id, track_id, frame_number, timestamp, bbox, confidence)`
-- `CrossingEvent(camera_id, line_id, track_id, direction, crossed_at, confirmed_at, confidence)`
+- `Point(x: float, y: float)`, `BoundingBox(x1, y1, x2, y2)`, `Detection(bbox: BoundingBox, confidence: float, class_id: int)`
+- `CrossingDirection` enum: `A_TO_B`, `B_TO_A`; `VirtualLine(id, camera_id, start_normalized, end_normalized, enabled_directions: frozenset[CrossingDirection], dead_band_px, confirmation_observations, cooldown_seconds)`
+- `TrackObservation(camera_id, session_id: UUID, track_id, frame_number, timestamp, bbox, confidence)`
+- `CrossingEvent(camera_id, session_id: UUID, line_id, track_id, direction, crossed_at, confirmed_at, confidence)`
 - `footpoint(bbox: BoundingBox) -> Point`
 - `line_to_pixels(line: VirtualLine, size: FrameSize) -> tuple[Point, Point]`
-- `signed_distance(point: Point, line_start: Point, line_end: Point) -> float`
-- `segments_intersect(a1, a2, b1, b2) -> bool`
+- `signed_distance(point: Point, line_start: Point, line_end: Point) -> float` возвращает знаковое перпендикулярное расстояние в пикселях.
+- `segments_intersect(a1, a2, b1, b2) -> bool` учитывает касание конечных точек с заданным численным допуском.
 - Положительная сторона ориентированной линии определяется знаком векторного произведения от start к end; переход отрицательная→положительная сторона обозначается A→B.
 
 - [ ] **Step 1: Write failing tests** - покрыть footpoint, валидацию нормализованных точек, обе стороны линии, пересечение конечного сегмента, непересечение и касание.
@@ -80,8 +80,8 @@
 
 **Interfaces:**
 - `CrossingEngine.process(observation: TrackObservation, line: VirtualLine, frame_size: FrameSize) -> CrossingEvent | None`
-- `CrossingEngine.on_track_lost(camera_id: str, track_id: int) -> None`
-- Состояние изолировано ключом camera_id + line_id + track_id; первый трековый объект задаёт начальную сторону, сам по себе перехода не создаёт.
+- `CrossingEngine.on_track_lost(camera_id: str, session_id: UUID, track_id: int) -> None`
+- Состояние изолировано ключом camera_id + session_id + line_id + track_id; первый трековый объект задаёт начальную сторону, сам по себе перехода не создаёт.
 
 - [ ] **Step 1: Write failing tests** - тесты A→B/B→A, запрет направления, dead band, подтверждение N наблюдениями, finite-segment validation, потеря трека, cooldown, timestamp interpolation и отсутствие дубликатов.
 - [ ] **Step 2: Run tests** - `pytest tests/unit/test_crossing.py -q`; ожидается FAIL.
@@ -96,10 +96,10 @@
 - Test: `tests/unit/test_video_source.py`, `tests/unit/test_pipeline.py`
 
 **Interfaces:**
-- `Frame(camera_id, frame_number, timestamp, image)`
+- `Frame(camera_id, session_id: UUID, frame_number, timestamp, image)`
 - `VideoSource.read() -> Frame | None`, `VideoSource.close() -> None`
 - `PersonDetector.detect(frame: Frame) -> list[Detection]`
-- `MultiObjectTracker.update(detections: list[Detection], timestamp) -> list[TrackObservation]`, `reset() -> None`
+- `MultiObjectTracker.update(detections: list[Detection], timestamp) -> list[TrackObservation]`, `reset() -> None`; все observations получают session_id текущего worker.
 - `VisionPipeline.process(frame: Frame) -> list[CrossingEvent]`
 
 - [ ] **Step 1: Write failing tests** - fake source должен сохранить порядок кадров и timestamp; fake detector/tracker должны подтвердить последовательность вызовов; пустые детекции не должны генерировать события.
