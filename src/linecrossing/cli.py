@@ -133,7 +133,7 @@ def main(argv: list[str] | None = None) -> int:
         except Exception:
             source.close()
             raise
-    except (OSError, RuntimeError, ValueError, TypeError, json.JSONDecodeError) as exc:
+    except (OSError, RuntimeError, ValueError, TypeError) as exc:
         parser.exit(2, f"{parser.prog}: error: {exc}\n")
 
     print(json.dumps(asdict(summary), ensure_ascii=False))
