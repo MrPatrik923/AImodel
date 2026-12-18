@@ -1,0 +1,1 @@
+"""Camera worker tests."""
