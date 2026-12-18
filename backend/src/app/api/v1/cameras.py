@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
@@ -17,7 +18,7 @@ from app.api.schemas import (
     CameraUpdate,
     PageResponse,
 )
-from app.db.models import Camera, User
+from app.db.models import Camera, CameraRuntimeRecord, User
 from app.repositories.cameras import CameraRepository
 from app.security.audit import record_audit
 from app.security.secrets import CameraSecretCipher, mask_source_uri
@@ -38,6 +39,23 @@ def _cipher(request: Request) -> CameraSecretCipher:
     if key is None:
         raise HTTPException(status_code=503, detail="Camera secret encryption is not configured")
     return CameraSecretCipher(key.get_secret_value())
+
+
+
+
+def _request_camera_stop(session: Session, request: Request, camera_id: UUID) -> None:
+    manager = request.app.state.runtime_manager
+    if manager is not None:
+        worker = manager.get_worker(str(camera_id))
+        if worker is not None:
+            worker.stop()
+        return
+    runtime = session.get(CameraRuntimeRecord, camera_id)
+    if runtime is not None:
+        runtime.desired_state = "stopped"
+        runtime.state = "stopping"
+        runtime.restart_required = False
+        session.commit()
 
 
 @router.get("", response_model=PageResponse)
@@ -143,9 +161,7 @@ def update_camera(
         session.commit()
         session.refresh(updated)
         if encrypted_uri is not None or changes.get("is_active") is False:
-            worker = request.app.state.runtime_manager.get_worker(str(camera_id))
-            if worker is not None:
-                worker.stop()
+            _request_camera_stop(session, request, camera_id)
         return CameraResponse.model_validate(updated)
     except IntegrityError as exc:
         session.rollback()
@@ -169,9 +185,7 @@ def deactivate_camera(
         resource_id=str(camera.id),
     )
     session.commit()
-    worker = request.app.state.runtime_manager.get_worker(str(camera_id))
-    if worker is not None:
-        worker.stop()
+    _request_camera_stop(session, request, camera_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -185,21 +199,37 @@ def start_camera(
     camera = _get_camera_or_404(session, camera_id)
     if not camera.is_active:
         raise HTTPException(status_code=409, detail="Camera is inactive")
+
     manager = request.app.state.runtime_manager
-    try:
-        worker = manager.get_or_create(
-            str(camera_id),
-            lambda: request.app.state.camera_worker_builder(camera_id),
+    if manager is not None:
+        try:
+            worker = manager.get_or_create(
+                str(camera_id), lambda: request.app.state.camera_worker_builder(camera_id)
+            )
+            worker.start()
+            return _runtime_status(worker.snapshot())
+        except RuntimeError as exc:
+            raise HTTPException(status_code=409, detail="Camera worker is already running") from exc
+        except (LookupError, ValueError, OSError) as exc:
+            raise HTTPException(status_code=503, detail="Camera runtime is not configured") from exc
+
+    runtime = session.get(CameraRuntimeRecord, camera_id)
+    if runtime is None:
+        runtime = CameraRuntimeRecord(
+            camera_id=camera_id,
+            desired_state="running",
+            state="connecting",
+            restart_required=True,
         )
-    except LookupError as exc:
-        raise HTTPException(status_code=404, detail="Camera worker configuration not found") from exc
-    except (RuntimeError, ValueError, OSError) as exc:
-        raise HTTPException(status_code=503, detail="Camera runtime is not configured") from exc
-    try:
-        worker.start()
-    except RuntimeError as exc:
-        raise HTTPException(status_code=409, detail="Camera worker is already running") from exc
-    return _runtime_status(worker.snapshot())
+        session.add(runtime)
+    else:
+        runtime.desired_state = "running"
+        runtime.state = "connecting"
+        runtime.last_error = None
+        runtime.restart_required = True
+    session.commit()
+    session.refresh(runtime)
+    return _runtime_status_record(camera_id, runtime)
 
 
 @router.post("/{camera_id}/stop", response_model=CameraRuntimeStatus)
@@ -210,11 +240,23 @@ def stop_camera(
     user: User = Depends(permission_required("cameras:write")),
 ) -> CameraRuntimeStatus:
     _get_camera_or_404(session, camera_id)
-    worker = request.app.state.runtime_manager.get_worker(str(camera_id))
-    if worker is None:
-        raise HTTPException(status_code=409, detail="Camera worker is not running")
-    worker.stop()
-    return _runtime_status(worker.snapshot())
+    manager = request.app.state.runtime_manager
+    if manager is not None:
+        worker = manager.get_worker(str(camera_id))
+        if worker is None:
+            raise HTTPException(status_code=409, detail="Camera worker is not running")
+        worker.stop()
+        return _runtime_status(worker.snapshot())
+
+    runtime = session.get(CameraRuntimeRecord, camera_id)
+    if runtime is None:
+        raise HTTPException(status_code=409, detail="Camera has no runtime state")
+    runtime.desired_state = "stopped"
+    runtime.state = "stopping"
+    runtime.restart_required = False
+    session.commit()
+    session.refresh(runtime)
+    return _runtime_status_record(camera_id, runtime)
 
 
 @router.get("/{camera_id}/status", response_model=CameraRuntimeStatus)
@@ -225,10 +267,17 @@ def get_camera_status(
     user: User = Depends(permission_required("cameras:read")),
 ) -> CameraRuntimeStatus:
     _get_camera_or_404(session, camera_id)
-    worker = request.app.state.runtime_manager.get_worker(str(camera_id))
-    if worker is None:
+    manager = request.app.state.runtime_manager
+    if manager is not None:
+        worker = manager.get_worker(str(camera_id))
+        if worker is None:
+            return CameraRuntimeStatus(camera_id=camera_id, state="stopped")
+        return _runtime_status(worker.snapshot())
+
+    runtime = session.get(CameraRuntimeRecord, camera_id)
+    if runtime is None:
         return CameraRuntimeStatus(camera_id=camera_id, state="stopped")
-    return _runtime_status(worker.snapshot())
+    return _runtime_status_record(camera_id, runtime)
 
 
 @router.get("/{camera_id}/snapshot")
@@ -239,23 +288,28 @@ def get_camera_snapshot(
     user: User = Depends(permission_required("cameras:read")),
 ) -> Response:
     _get_camera_or_404(session, camera_id)
-    worker = request.app.state.runtime_manager.get_worker(str(camera_id))
-    frame = worker.latest_frame() if worker is not None else None
-    if frame is None:
+    manager = request.app.state.runtime_manager
+    if manager is not None:
+        worker = manager.get_worker(str(camera_id))
+        frame = worker.latest_frame() if worker is not None else None
+        if frame is None:
+            raise HTTPException(status_code=503, detail="Camera preview frame is not available")
+        try:
+            import cv2
+            success, encoded = cv2.imencode(".jpg", frame.image)
+        except ImportError as exc:
+            raise HTTPException(status_code=503, detail="OpenCV preview encoding is unavailable") from exc
+        if not success:
+            raise HTTPException(status_code=503, detail="Camera preview encoding failed")
+        return Response(content=encoded.tobytes(), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+    snapshot_path = Path(request.app.state.settings.snapshot_root_path) / f"{camera_id}.jpg"
+    if not snapshot_path.is_file():
         raise HTTPException(status_code=503, detail="Camera preview frame is not available")
     try:
-        import cv2
-
-        success, encoded = cv2.imencode(".jpg", frame.image)
-    except ImportError as exc:
-        raise HTTPException(status_code=503, detail="OpenCV preview encoding is unavailable") from exc
-    if not success:
-        raise HTTPException(status_code=503, detail="Camera preview encoding failed")
-    return Response(
-        content=encoded.tobytes(),
-        media_type="image/jpeg",
-        headers={"Cache-Control": "no-store"},
-    )
+        return Response(content=snapshot_path.read_bytes(), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+    except OSError as exc:
+        raise HTTPException(status_code=503, detail="Camera preview frame cannot be read") from exc
 
 
 def _runtime_status(snapshot: WorkerSnapshot) -> CameraRuntimeStatus:
@@ -268,4 +322,17 @@ def _runtime_status(snapshot: WorkerSnapshot) -> CameraRuntimeStatus:
         fps=snapshot.fps,
         average_latency_ms=snapshot.average_latency_ms,
         last_error=snapshot.last_error,
+    )
+
+
+def _runtime_status_record(camera_id: UUID, record: CameraRuntimeRecord) -> CameraRuntimeStatus:
+    return CameraRuntimeStatus(
+        camera_id=camera_id,
+        state=record.state,
+        reconnect_count=record.reconnect_count,
+        dropped_frames=record.dropped_frames,
+        frames_processed=record.frames_processed,
+        fps=record.fps,
+        average_latency_ms=record.average_latency_ms,
+        last_error=record.last_error,
     )
