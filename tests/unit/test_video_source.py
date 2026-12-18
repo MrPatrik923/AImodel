@@ -1,11 +1,11 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from linecrossing.video import VideoFileSource
 
 
-BASE_TIME = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
+BASE_TIME = datetime(2026, 12, 18, 12, 0, 0, tzinfo=UTC)
 
 
 class FakeCapture:
