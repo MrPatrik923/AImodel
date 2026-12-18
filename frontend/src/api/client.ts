@@ -120,6 +120,12 @@ export const api = {
   models(): Promise<PageResponse<ModelVersion>> {
     return request('/models');
   },
+  activateModel(versionId: string): Promise<ModelVersion> {
+    return request(`/models/${encodeURIComponent(versionId)}/activate`, json('POST'));
+  },
+  rollbackModel(): Promise<ModelVersion> {
+    return request('/models/rollback', json('POST'));
+  },
   async snapshot(cameraId: string): Promise<Blob> {
     const headers = new Headers();
     const token = tokenStore.get();
