@@ -30,15 +30,15 @@ class VisionPipeline:
         return FrameSize(width=int(shape[1]), height=int(shape[0]))
 
     def process(self, frame: Frame) -> list[CrossingEvent]:
+        frame_size = self._frame_size(frame)
         detections = tuple(self._detector.detect(frame))
-        update = self._tracker.update(detections, frame.timestamp)
+        update = self._tracker.update(detections, frame.timestamp, frame_size)
         if not isinstance(update, TrackerUpdate):
             raise TypeError("tracker.update must return TrackerUpdate")
 
         for track_id in update.lost_track_ids:
             self._crossing_engine.on_track_lost(frame.camera_id, frame.session_id, track_id)
 
-        frame_size = self._frame_size(frame)
         lines = tuple(self._line_provider(frame.camera_id))
         if any(line.camera_id != frame.camera_id for line in lines):
             raise ValueError("line provider returned a line for a different camera")
