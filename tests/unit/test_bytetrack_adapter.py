@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import numpy as np
@@ -7,7 +7,7 @@ import pytest
 from linecrossing.domain import BoundingBox, Detection, FrameSize
 from linecrossing.trackers.bytetrack import ByteTrackAdapter
 
-BASE_TIME = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
+BASE_TIME = datetime(2026, 12, 18, 12, 0, 0, tzinfo=UTC)
 SESSION_ID = uuid4()
 
 
