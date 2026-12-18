@@ -60,6 +60,11 @@ def upgrade() -> None:
         sa.UniqueConstraint("model_id", "version", name="uq_model_id_version"),
     )
     op.create_index("ix_model_versions_active", "model_versions", ["is_active"])
+    op.create_index(
+        "uq_model_versions_single_active", "model_versions", ["is_active"],
+        unique=True, postgresql_where=sa.text("is_active = true"),
+        sqlite_where=sa.text("is_active = 1"),
+    )
     op.create_table(
         "training_runs",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -83,6 +88,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("training_runs")
+    op.drop_index("uq_model_versions_single_active", table_name="model_versions")
     op.drop_index("ix_model_versions_active", table_name="model_versions")
     op.drop_table("model_versions")
     op.drop_table("datasets")
