@@ -129,6 +129,7 @@
 - `register_model(manifest) -> ModelVersion`
 - `promote_model(version_id, quality_report) -> ActivationResult`
 - `rollback_model() -> ModelVersion`
+- API-контракт: `GET /api/v1/models`, `POST /api/v1/models/{version_id}/activate`, `POST /api/v1/models/rollback`.
 - Переключение active model атомарно; предыдущая версия сохраняется до завершения smoke-test нового worker.
 
 - [ ] **Step 1: Write failing registry tests** - checksum/license gate, плохие event metrics, успешная активация, worker warmup failure и rollback.
