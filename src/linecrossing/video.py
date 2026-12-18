@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import math
-from datetime import datetime, timedelta, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Callable
 from uuid import uuid4
 
 from .interfaces import Frame
@@ -48,7 +48,7 @@ class VideoFileSource:
             self._capture.release()
             raise ValueError("fps must be positive and finite")
 
-        start = start_timestamp or datetime.now(timezone.utc)
+        start = start_timestamp or datetime.now(UTC)
         if start.tzinfo is None or start.utcoffset() is None:
             self._capture.release()
             raise ValueError("start_timestamp must be timezone-aware")
