@@ -5,11 +5,12 @@ from __future__ import annotations
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_db, permission_required
 from app.api.schemas import ModelRegistrationRequest, ModelVersionResponse, PageResponse
-from app.db.models import User
+from app.db.models import CameraRuntimeRecord, User
 from app.mlops.artifacts.store import LocalArtifactStore
 from app.mlops.registry import ModelRegistryService
 from app.security.audit import record_audit
@@ -63,6 +64,11 @@ def register_model(
             resource_id=str(record.id),
             details={"model_id": record.model_id, "version": record.version, "sha256": record.sha256},
         )
+        session.execute(
+            update(CameraRuntimeRecord)
+            .where(CameraRuntimeRecord.desired_state == "running")
+            .values(restart_required=True)
+        )
         session.commit()
         session.refresh(record)
         return ModelVersionResponse.from_record(record)
@@ -95,6 +101,11 @@ def activate_model(
             resource_id=str(record.id),
             details={"model_id": record.model_id, "version": record.version},
         )
+        session.execute(
+            update(CameraRuntimeRecord)
+            .where(CameraRuntimeRecord.desired_state == "running")
+            .values(restart_required=True)
+        )
         session.commit()
         session.refresh(record)
         return ModelVersionResponse.from_record(record)
@@ -122,6 +133,11 @@ def rollback_model(
             resource_type="model_version",
             resource_id=str(record.id),
             details={"model_id": record.model_id, "version": record.version},
+        )
+        session.execute(
+            update(CameraRuntimeRecord)
+            .where(CameraRuntimeRecord.desired_state == "running")
+            .values(restart_required=True)
         )
         session.commit()
         session.refresh(record)
