@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any, Protocol, Sequence
 from uuid import UUID
 
-from .domain import Detection, TrackObservation
+from .domain import Detection, FrameSize, TrackObservation
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,7 +75,7 @@ class PersonDetector(Protocol):
 
 class MultiObjectTracker(Protocol):
     def update(
-        self, detections: Sequence[Detection], timestamp: datetime
+        self, detections: Sequence[Detection], timestamp: datetime, frame_size: FrameSize
     ) -> TrackerUpdate: ...
 
     def reset(self) -> None: ...
