@@ -16,6 +16,7 @@ from sqlalchemy import (
     LargeBinary,
     String,
     Uuid,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -153,3 +154,71 @@ class AuditLog(Base):
     details: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now, nullable=False)
     actor: Mapped[User | None] = relationship(back_populates="audit_entries")
+
+
+class DatasetVersionRecord(Base):
+    __tablename__ = "datasets"
+    __table_args__ = (
+        UniqueConstraint("name", "version", name="uq_dataset_name_version"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    version: Mapped[str] = mapped_column(String(64), nullable=False)
+    source: Mapped[str] = mapped_column(String(512), nullable=False)
+    license_id: Mapped[str] = mapped_column(String(120), nullable=False)
+    permission_evidence: Mapped[str] = mapped_column(String(2048), nullable=False)
+    annotation_schema: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
+    source_video_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    split_manifest: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False)
+    sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now, nullable=False)
+
+
+class ModelVersionRecord(Base):
+    __tablename__ = "model_versions"
+    __table_args__ = (
+        UniqueConstraint("model_id", "version", name="uq_model_id_version"),
+        CheckConstraint("evaluation_status IN ('pending', 'passed', 'failed')", name="ck_model_evaluation_status"),
+        Index("ix_model_versions_active", "is_active"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    model_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    architecture: Mapped[str] = mapped_column(String(120), nullable=False)
+    version: Mapped[str] = mapped_column(String(64), nullable=False)
+    artifact_path: Mapped[str] = mapped_column(String(512), nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_url: Mapped[str] = mapped_column(String(2048), nullable=False)
+    code_license: Mapped[str] = mapped_column(String(120), nullable=False)
+    code_license_evidence: Mapped[str] = mapped_column(String(2048), nullable=False)
+    weights_license: Mapped[str] = mapped_column(String(120), nullable=False)
+    weights_license_evidence: Mapped[str] = mapped_column(String(2048), nullable=False)
+    dataset_versions: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    class_map: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False)
+    inference_config: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
+    evaluation_report: Mapped[dict[str, object] | None] = mapped_column(JSON, nullable=True)
+    evaluation_status: Mapped[str] = mapped_column(String(16), default="pending", nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now, nullable=False)
+    activated_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    deactivated_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+
+
+class TrainingRunRecord(Base):
+    __tablename__ = "training_runs"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    run_id: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    dataset_version: Mapped[str] = mapped_column(String(200), nullable=False)
+    config: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
+    seed: Mapped[int] = mapped_column(Integer, nullable=False)
+    code_revision: Mapped[str] = mapped_column(String(64), nullable=False)
+    dependency_lock_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    best_checkpoint_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    last_checkpoint_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    log_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    metrics: Mapped[dict[str, object] | None] = mapped_column(JSON, nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="created", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now, nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
