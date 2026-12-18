@@ -41,3 +41,20 @@ Manifest каждой модели должен содержать SHA-256, ис
 
 Реализация ведётся в ветке feature/person-line-crossing. Утверждённая архитектура,
 планы и спецификация находятся в docs/superpowers/.
+
+
+## Offline video runner
+
+Copy examples/offline_config.json and change the virtual line coordinates to match
+the camera frame. Then run:
+
+    line-crossing \
+      --video /path/to/authorized-video.mp4 \
+      --camera-id entrance-01 \
+      --config examples/offline_config.json \
+      --model /srv/models/rtdetrv2-person \
+      --output ./output/crossings.jsonl \
+      --device cuda
+
+The checkpoint path must be local. The output is JSONL with one confirmed event
+per line. The CLI requires OpenCV, RT-DETRv2 and the official ByteTrack runtime.
