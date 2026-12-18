@@ -2,7 +2,11 @@
 
 ## Local model loading
 
-The RT-DETRv2 adapter loads only a local checkpoint directory:
+The RT-DETRv2 adapter loads a local checkpoint directory. For registration in the model
+registry, package that directory as a ZIP artifact (preserving the Hugging Face directory
+contents such as config.json, preprocessor_config.json and model.safetensors); the worker
+verifies the ZIP SHA-256 and safely extracts the bundle before loading. A direct local
+directory can still be used for the development fallback setting.
 
     from linecrossing.detectors.rtdetrv2 import RTDETRv2Detector
 
@@ -12,7 +16,7 @@ The RT-DETRv2 adapter loads only a local checkpoint directory:
         confidence_threshold=0.35,
     )
 
-The directory must contain the Hugging Face model configuration, weights and image processor
+The extracted directory must contain the Hugging Face model configuration, weights and image processor
 files saved for RT-DETRv2. The loader sets local_files_only=True; it does not fetch files
 from an external hub at runtime. The model's id2label metadata is used to locate the
 person class unless person_class_id is explicitly supplied.
@@ -69,3 +73,18 @@ Example manifest:
 Do not promote a model if the checkpoint hash differs from the manifest, if the license
 evidence is incomplete, or if the event-level evaluation gate has not passed. A permissive
 license on source code does not establish rights for the weights, images or dependencies.
+
+
+## Packaging a checkpoint for the registry
+
+Create a ZIP from the *contents* of the validated local checkpoint directory (not the parent
+directory), for example:
+
+    cd /path/to/validated-checkpoint
+    zip -r ../rtdetrv2-person-0.1.0.zip .
+
+Copy the archive into the shared artifact store, for example
+`models/rtdetrv2-person-0.1.0.zip`, calculate its SHA-256, and use that relative artifact
+path and exact hash in ModelManifest. Do not put the archive in Git. The model registry
+stores the checksum and license evidence; the inference worker rechecks the checksum on
+every new worker/model load.
