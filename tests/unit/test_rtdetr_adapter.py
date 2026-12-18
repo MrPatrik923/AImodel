@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -16,17 +16,18 @@ def make_frame(image=None):
         camera_id="camera-1",
         session_id=uuid4(),
         frame_number=0,
-        timestamp=datetime(2026, 12, 18, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 12, 18, tzinfo=UTC),
         image=image,
     )
 
 
 def test_detector_filters_non_person_and_low_confidence_detections():
-    predictor = lambda image, width, height: [
-        (10, 20, 40, 80, 0.95, 0),
-        (50, 20, 80, 80, 0.99, 2),
-        (90, 20, 120, 80, 0.20, 0),
-    ]
+    def predictor(image, width, height):
+        return [
+            (10, 20, 40, 80, 0.95, 0),
+            (50, 20, 80, 80, 0.99, 2),
+            (90, 20, 120, 80, 0.20, 0),
+        ]
     detector = RTDETRv2Detector(
         predictor=predictor, person_class_id=0, confidence_threshold=0.5
     )
@@ -40,11 +41,12 @@ def test_detector_filters_non_person_and_low_confidence_detections():
 
 
 def test_detector_clips_boxes_to_frame_and_skips_empty_boxes():
-    predictor = lambda image, width, height: [
-        (-10, 5, 50, 90, 0.8, 0),
-        (210, 10, 240, 40, 0.9, 0),
-        (15, 15, 15, 30, 0.9, 0),
-    ]
+    def predictor(image, width, height):
+        return [
+            (-10, 5, 50, 90, 0.8, 0),
+            (210, 10, 240, 40, 0.9, 0),
+            (15, 15, 15, 30, 0.9, 0),
+        ]
     detector = RTDETRv2Detector(predictor=predictor, person_class_id=0)
 
     detections = detector.detect(make_frame())
@@ -68,7 +70,8 @@ def test_detector_does_not_mutate_source_frame_pixels():
 
 
 def test_detector_rejects_invalid_prediction_rows():
-    predictor = lambda image, width, height: [(1, 2, 3, 4, 0.8)]
+    def predictor(image, width, height):
+        return [(1, 2, 3, 4, 0.8)]
     detector = RTDETRv2Detector(predictor=predictor)
 
     with pytest.raises(ValueError, match="six values"):
