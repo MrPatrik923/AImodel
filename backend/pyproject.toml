@@ -24,7 +24,7 @@ dev = [
 ]
 postgres = ["psycopg[binary]>=3.2,<4"]
 vision = ["numpy>=1.26,<3", "opencv-python-headless>=4.9,<5"]
-detection = ["numpy>=1.26,<3", "torch>=2.2", "transformers>=4.51,<6"]
+detection = ["numpy>=1.26,<3", "torch>=2.2", "transformers>=4.51,<6", "accelerate>=0.34,<2", "Pillow>=10,<12"]
 
 [project.scripts]
 linecrossing-admin = "app.bootstrap_admin:main"
