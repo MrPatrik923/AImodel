@@ -1,9 +1,8 @@
 from collections import deque
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from uuid import uuid4
 
-from linecrossing.crossing import CrossingEngine
 from linecrossing.domain import (
     BoundingBox,
     CrossingDirection,
@@ -17,7 +16,7 @@ from linecrossing.interfaces import Frame, TrackerUpdate
 from linecrossing.pipeline import VisionPipeline
 
 
-BASE_TIME = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
+BASE_TIME = datetime(2026, 12, 18, 12, 0, 0, tzinfo=UTC)
 SESSION_ID = uuid4()
 
 
