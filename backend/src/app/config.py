@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     jwt_secret_key: SecretStr | None = None
     access_token_ttl_seconds: int = 900
     model_checkpoint_path: str | None = None
+    artifact_root_path: str = "/srv/models"
     model_device: str | None = None
     person_class_id: int = 0
     detector_confidence_threshold: float = 0.25
