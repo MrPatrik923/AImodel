@@ -1,9 +1,9 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from linecrossing.domain import CrossingDirection, CrossingEvent
 
-BASE_TIME = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
+BASE_TIME = datetime(2026, 12, 18, 12, 0, 0, tzinfo=UTC)
 
 
 def make_crossing_event(
