@@ -69,9 +69,11 @@ class FakeTracker:
     def __init__(self, updates, log):
         self.updates = deque(updates)
         self.log = log
+        self.frame_sizes = []
 
-    def update(self, detections, timestamp):
+    def update(self, detections, timestamp, frame_size):
         self.log.append("track")
+        self.frame_sizes.append(frame_size)
         return self.updates.popleft()
 
     def reset(self):
@@ -95,6 +97,7 @@ def test_pipeline_calls_detector_then_tracker_and_returns_confirmed_event():
     events = pipeline.process(make_frame(3))
 
     assert log == ["detect", "track", "detect", "track", "detect", "track"]
+    assert tracker.frame_sizes == [FrameSize(100, 100)] * 3
     assert len(events) == 1
     assert events[0].direction is CrossingDirection.A_TO_B
 
