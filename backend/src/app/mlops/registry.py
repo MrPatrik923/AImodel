@@ -23,6 +23,7 @@ class ModelRegistryService:
         manifest: ModelManifest,
         evaluation_report: EvaluationReport | None = None,
     ) -> ModelVersionRecord:
+        manifest.person_class_id  # fail closed when no unique person class is declared
         self._artifacts.get(manifest.artifact_path, expected_sha256=manifest.sha256)
         existing = self._session.scalar(
             select(ModelVersionRecord).where(
@@ -32,7 +33,11 @@ class ModelRegistryService:
         )
         if existing is not None:
             raise ValueError("model version is already registered")
-        status = "passed" if evaluation_report and evaluation_report.can_promote() else "pending"
+        status = (
+            "passed" if evaluation_report.can_promote()
+            else "failed" if evaluation_report is not None
+            else "pending"
+        )
         record = ModelVersionRecord(
             model_id=manifest.model_id,
             architecture=manifest.architecture,
