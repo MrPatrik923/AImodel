@@ -11,11 +11,11 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     "operator": frozenset(
         {
             "cameras:read", "cameras:write", "lines:read", "lines:write",
-            "events:read", "stats:read", "runtime:read",
+            "events:read", "stats:read", "runtime:read", "models:read",
         }
     ),
     "viewer": frozenset(
-        {"cameras:read", "lines:read", "events:read", "stats:read", "runtime:read"}
+        {"cameras:read", "lines:read", "events:read", "stats:read", "runtime:read", "models:read"}
     ),
 }
 
