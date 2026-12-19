@@ -92,9 +92,9 @@ def test_virtual_line_rejects_empty_enabled_directions():
 
 
 def test_crossing_event_rejects_confirmation_before_crossing():
-    from datetime import UTC, timedelta
+    from datetime import timedelta
 
-    timestamp = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
+    timestamp = datetime(2026, 12, 18, 12, 0, 0, tzinfo=UTC)
     with pytest.raises(ValueError):
         CrossingEvent(
             event_id=uuid4(),
