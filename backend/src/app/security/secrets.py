@@ -40,8 +40,6 @@ def mask_source_uri(source_uri: str) -> str:
         raise ValueError("camera source URI is invalid") from exc
     if parsed.scheme.lower() not in {"rtsp", "rtsps"} or not hostname:
         raise ValueError("camera source URI must be a valid rtsp or rtsps URL")
-    if parsed.fragment:
-        raise ValueError("camera source URI cannot include a fragment")
     host = f"[{hostname}]" if ":" in hostname and not hostname.startswith("[") else hostname
     port_part = f":{port}" if port is not None else ""
     path = parsed.path or "/"
