@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -171,7 +172,9 @@ def test_alembic_upgrade_and_downgrade_round_trip(tmp_path, monkeypatch):
 
     database_path = tmp_path / "migration-test.db"
     monkeypatch.setenv("LINECROSSING_DATABASE_URL", f"sqlite:///{database_path}")
-    config = Config("alembic.ini")
+    backend_root = Path(__file__).resolve().parents[2]
+    config = Config(str(backend_root / "alembic.ini"))
+    config.set_main_option("script_location", str(backend_root / "alembic"))
     get_settings.cache_clear()
 
     command.upgrade(config, "head")
