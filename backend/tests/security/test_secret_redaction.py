@@ -2,7 +2,7 @@ from app.security.secrets import CameraSecretCipher, mask_source_uri
 
 
 def test_camera_uri_encryption_round_trips_secret():
-    cipher = CameraSecretCipher("MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=")
+    cipher = CameraSecretCipher("MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=")
     source = "rtsps://operator:very-secret@camera.example:8554/live?token=hidden"
 
     encrypted = cipher.encrypt(source)
