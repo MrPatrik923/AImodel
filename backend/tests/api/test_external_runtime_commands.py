@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from sqlalchemy.orm import Session
 from fastapi.testclient import TestClient
 
@@ -22,7 +24,7 @@ def test_production_api_persists_camera_start_stop_commands_for_external_worker(
     assert started.json()["state"] == "connecting"
 
     with Session(engine) as session:
-        runtime = session.get(CameraRuntimeRecord, camera_id)
+        runtime = session.get(CameraRuntimeRecord, UUID(camera_id))
         assert runtime is not None
         assert runtime.desired_state == "running"
         assert runtime.restart_required is True
