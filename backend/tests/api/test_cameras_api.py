@@ -35,7 +35,7 @@ def make_client(tmp_path, *, worker_builder=None, runtime_manager=None):
         environment="test",
         database_url=f"sqlite:///{tmp_path / 'api-test.db'}",
         jwt_secret_key="test-only-signing-key-that-is-at-least-32-bytes",
-        secret_encryption_key="MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
+        secret_encryption_key="MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
     )
     app = create_app(
         settings=settings,
